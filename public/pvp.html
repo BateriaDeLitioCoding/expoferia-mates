@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — PvP</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>PVP — 1 VS 1 <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    Duelo en tiempo real contra otro jugador. Respondé bien y rápido para ganar
+    más puntos. El que gana sube de <strong>ELO</strong>, el que pierde baja.
+  </p>
+
+  <div id="mensaje" class="oculto"></div>
+
+  <!-- ============ LOBBY: buscar rival ============ -->
+  <div id="lobby" class="caja">
+    <div class="barra-titulo"><span class="i-pvp"></span>SALA DE ESPERA</div>
+    <label for="tema">Tema de la partida</label>
+    <select id="tema"></select>
+    <button id="btnBuscar" onclick="buscarRival()">[ BUSCAR RIVAL ]</button>
+
+    <p id="estadoEspera" class="chico" style="margin-top:10px">
+      Cuando haya otro jugador esperando con el mismo tema, se crea el duelo.
+      <br>Consejo: abrí la app en dos pestañas con cuentas distintas para probarlo.
+    </p>
+  </div>
+
+  <!-- ============ ESPERANDO RIVAL ============ -->
+  <div id="buscando" class="caja oculto">
+    <div class="barra-titulo"><span class="i-refresh"></span>BUSCANDO RIVAL...</div>
+    <p class="cuenta-regresiva">...</p>
+    <p class="chico">En la cola ahora mismo: <span id="enCola">0</span> jugadores</p>
+    <button class="segundo" onclick="cancelarBusqueda()">[ CANCELAR ]</button>
+  </div>
+
+  <!-- ============ PARTIDA ============ -->
+  <div id="partida" class="caja oculto">
+    <div class="barra-titulo"><span class="i-pvp"></span>DUELO EN CURSO — PREGUNTA <span id="numPregunta"></span></div>
+
+    <!-- Marcador con los dos jugadores -->
+    <div class="marcador">
+      <div class="jugador activo" id="marcadorYo">
+        <span id="nombreYo">...</span>
+        <div class="puntos" id="puntosYo">0</div>
+      </div>
+      <div class="jugador" id="marcadorRival">
+        <span id="nombreRival">...</span>
+        <div class="puntos" id="puntosRival">0</div>
+      </div>
+    </div>
+
+    <!-- Temporizador -->
+    <div class="texto-centro" id="tiempoRestante">30s</div>
+
+    <p class="pregunta" id="enunciado"></p>
+    <div id="opciones"></div>
+
+    <div id="feedback" class="procedimiento oculto"></div>
+  </div>
+
+  <!-- ============ RESULTADO ============ -->
+  <div id="resultado" class="caja oculto">
+    <div class="barra-titulo"><span class="i-trofeo"></span>FIN DEL DUELO</div>
+    <h2 id="resultadoTexto"></h2>
+    <p id="detalleResultado" class="chico"></p>
+    <button onclick="volverAlLobby()">[ OTRO DUELO ]</button>
+    <button class="segundo" onclick="reclamarPartida()">[ <span class="i-bandera"></span>RECLAMAR RESULTADO ]</button>
+    <div id="mensajeReclamo" class="oculto"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA PVP
+    // Usamos socket.io para hablar con el servidor en tiempo real.
+    // Los eventos que intercambiamos (nombres inventados por
+    // nosotros) estan definidos en src/socket.js.
+    // ----------------------------------------------------------
+    let socket = null;
+    let partidaDatos = null;   // pregunta actual + info
+    let respondida = false;
+    let tengoPuntos = 0;
+    let rivalPuntos = 0;
+    let ultimoResultado = null;
+    let temporizador = null;
+
+    async function init() {
+      await cargarNav();
+
+      // Cargamos los temas
+      const r = await pedir("/api/temas");
+      if (r.ok) {
+        document.getElementById("tema").innerHTML = '<option value="azar">Todos los temas</option>' + r.temas.map(function (t) {
+          return '<option value="' + t.id + '">' + escapar(t.nombre) + "</option>";
+        }).join("");
+      }
+
+      // Nos conectamos al servidor (socket.io)
+      socket = io();
+
+      // Avisamos quien somos
+      socket.emit("identificar", USUARIO.nombre);
+
+      // ----- Eventos que nos manda el servidor -----
+
+      // Ya hay rivales en la cola, avisamos cuantos son
+      socket.on("buscando", function (datos) {
+        document.getElementById("enCola").textContent = datos.espera;
+      });
+
+      // Encontro rival, arranca el duelo
+      socket.on("partidaIniciada", function (datos) {
+        document.getElementById("lobby").classList.add("oculto");
+        document.getElementById("buscando").classList.add("oculto");
+        document.getElementById("resultado").classList.add("oculto");
+        document.getElementById("partida").classList.remove("oculto");
+
+        document.getElementById("nombreYo").textContent = "@" + escapar(USUARIO.nombre);
+        document.getElementById("nombreRival").textContent = "@" + escapar(datos.rival);
+        tengoPuntos = 0;
+        rivalPuntos = 0;
+        actualizarMarcador();
+      });
+
+      // Llega una pregunta nueva
+      socket.on("pregunta", function (datos) {
+        partidaDatos = datos;
+        respondida = false;
+
+        document.getElementById("numPregunta").textContent = datos.numero + "/" + datos.total;
+        document.getElementById("enunciado").textContent = datos.enunciado;
+        document.getElementById("feedback").classList.add("oculto");
+
+        document.getElementById("opciones").innerHTML = datos.opciones.map(function (opcion, i) {
+          return '<button class="opcion" onclick="responder(' + i + ')">[' + "ABCD" [i] + "] " + escapar(opcion) + "</button>";
+        }).join("");
+
+        arrancarTemporizador(30);
+      });
+
+      // Resultado de mi respuesta (correcta o no)
+      socket.on("resultadoPregunta", function (datos) {
+        const feedback = document.getElementById("feedback");
+        feedback.classList.remove("oculto");
+        feedback.innerHTML = datos.correcta
+          ? "<strong>[OK] ACERTASTE.</strong> Sumaste puntos por responder rápido."
+          : "<strong>[X] NO ERA ESA.</strong> La correcta era [" + "ABCD"[datos.correctaEs] + "].";
+      });
+
+      // Solucion: ambos respondieron (o se acabo el tiempo)
+      socket.on("solucion", function (datos) {
+        marcarRespuestas(datos.correctaEs);
+      });
+
+      // El servidor nos avisa algo (ej: respuesta muy rapida)
+      socket.on("aviso", function (texto) {
+        mostrarError("mensaje", texto);
+        // Si nos rechazaron la respuesta (muy rapida), volvemos a
+        // habilitar los botones para poder intentar de nuevo.
+        if (partidaDatos) {
+          respondida = false;
+          Array.prototype.forEach.call(document.querySelectorAll("#opciones .opcion"), function (b) {
+            b.disabled = false;
+          });
+        }
+        setTimeout(function () { ocultarMensaje("mensaje"); }, 3000);
+      });
+
+      // Termino la partida, nos llega el resultado
+      socket.on("partidaFin", function (datos) {
+        detenerTemporizador();
+        document.getElementById("partida").classList.add("oculto");
+        document.getElementById("resultado").classList.remove("oculto");
+        ultimoResultado = datos;
+
+        const gane = datos.ganador === USUARIO.nombre;
+        const perdi = datos.ganador !== "empate" && !gane;
+
+        if (gane) {
+          document.getElementById("resultadoTexto").innerHTML = '<span class="i-trofeo"></span>&gt;&gt;&gt; GANASTE &lt;&lt;&lt;';
+        } else if (perdi) {
+          document.getElementById("resultadoTexto").textContent = "Perdiste esta vez.";
+        } else {
+          document.getElementById("resultadoTexto").textContent = "EMPATE.";
+        }
+
+        const miPuntos = datos.soy === "jugadorA" ? datos.puntosA : datos.puntosB;
+        const miElo = datos.soy === "jugadorA" ? datos.eloA : datos.eloB;
+        document.getElementById("detalleResultado").textContent =
+          "Marcador: " + miPuntos + " a " + (datos.soy === "jugadorA" ? datos.puntosB : datos.puntosA) +
+          " · Tu ELO ahora es: " + miElo;
+
+        refrescarNav();
+      });
+
+      // Error al buscar rival
+      socket.on("errorBuscar", function (texto) {
+        mostrarError("mensaje", texto);
+        document.getElementById("buscando").classList.add("oculto");
+        document.getElementById("lobby").classList.remove("oculto");
+      });
+    }
+
+    // ---------------- LOBBY ----------------
+    function buscarRival() {
+      ocultarMensaje("mensaje");
+      const tema = document.getElementById("tema").value;
+      document.getElementById("lobby").classList.add("oculto");
+      document.getElementById("buscando").classList.remove("oculto");
+      socket.emit("buscarRival", tema);
+    }
+
+    function cancelarBusqueda() {
+      socket.emit("cancelarBusqueda");
+      document.getElementById("buscando").classList.add("oculto");
+      document.getElementById("lobby").classList.remove("oculto");
+    }
+
+    // ---------------- PARTIDA ----------------
+    function responder(i) {
+      if (!partidaDatos || respondida) return;
+      respondida = true;
+      // Deshabilitamos los botones para no responder 2 veces
+      Array.prototype.forEach.call(document.querySelectorAll("#opciones .opcion"), function (b) { b.disabled = true; });
+      socket.emit("respuesta", { eleccion: i });
+    }
+
+    // Cuando la pregunta se cierra, pintamos cual era la correcta
+    function marcarRespuestas(correctaEs) {
+      if (!partidaDatos) return;
+      Array.prototype.forEach.call(document.querySelectorAll("#opciones .opcion"), function (b, j) {
+        b.disabled = true;
+        if (j === correctaEs) b.classList.add("correcta");
+      });
+    }
+
+    // Temporizador visual de la pregunta
+    function arrancarTemporizador(segundos) {
+      detenerTemporizador();
+      let restante = segundos;
+      document.getElementById("tiempoRestante").textContent = restante + "s";
+      temporizador = setInterval(function () {
+        restante--;
+        document.getElementById("tiempoRestante").textContent = Math.max(0, restante) + "s";
+        if (restante <= 0) detenerTemporizador();
+      }, 1000);
+    }
+
+    function detenerTemporizador() {
+      if (temporizador) { clearInterval(temporizador); temporizador = null; }
+    }
+
+    function actualizarMarcador() {
+      document.getElementById("puntosYo").textContent = tengoPuntos;
+      document.getElementById("puntosRival").textContent = rivalPuntos;
+    }
+
+    // ---------------- RESULTADO ----------------
+    function volverAlLobby() {
+      document.getElementById("resultado").classList.add("oculto");
+      document.getElementById("lobby").classList.remove("oculto");
+    }
+
+    async function reclamarPartida() {
+      if (!ultimoResultado) return;
+      const r = await pedir("/api/reclamos", {
+        tipo: "pvp",
+        enunciado: "Reclamo de partida vs " + (ultimoResultado.soy === "jugadorA" ? "desconocido" : "desconocido"),
+        eleccion: "Puntos obtenidos",
+        correcta: "Resultado final: " + ultimoResultado.ganador,
+        justificacion: "Creo que el resultado de la partida no fue correcto.",
+      });
+      if (r.ok) mostrarOk("mensajeReclamo", "Reclamo enviado a moderación.");
+      else mostrarError("mensajeReclamo", r.error);
+    }
+
+    init();
+  </script>
+</body>
+</html>

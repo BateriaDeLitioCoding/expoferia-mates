@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Mensajes</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>MENSAJES <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    Acá llegan los mensajes de la moderación: respuesta a tus reclamos,
+    avisos de suspensión, etc.
+  </p>
+
+  <div id="mensaje" class="oculto"></div>
+
+  <!-- ============ BANDEJA DE MENSAJES ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-mensajes"></span>BANDEJA DE ENTRADA</div>
+    <div id="listaMensajes"></div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE MENSAJES
+    // Muestra los mensajes que los moderadores le dejaron a este
+    // usuario (resultado de reclamos, suspensiones, etc.).
+    // ----------------------------------------------------------
+    async function init() {
+      await cargarNav();
+      cargarMensajes();
+    }
+
+    // Baja los mensajes del servidor y los dibuja
+    async function cargarMensajes() {
+      const r = await pedir("/api/mensajes");
+      const contenedor = document.getElementById("listaMensajes");
+
+      if (!r.ok) {
+        contenedor.innerHTML = '<p class="mensaje-error">' + escapar(r.error) + "</p>";
+        return;
+      }
+      if (!r.mensajes.length) {
+        contenedor.innerHTML = '<p class="chico"><span class="i-mensajes"></span>No tenés mensajes todavía. La moderación te avisa acá cuando responda un reclamo.</p>';
+        return;
+      }
+
+      contenedor.innerHTML = r.mensajes.map(function (m) {
+        const fecha = new Date(m.fecha).toLocaleString("es-AR");
+        const noLeido = m.leido ? "" : "mensaje-no-leido";
+        const etiqueta = m.leido
+          ? '<span class="etiqueta-verde">LEÍDO</span>'
+          : '<span class="etiqueta-amarilla">NUEVO</span>';
+
+        return '<div class="mensaje ' + noLeido + '">' +
+          '<div class="mensaje-cabecera">' +
+            etiqueta +
+            "<strong>De: @" + escapar(m.de) + "</strong>" +
+            '<span class="mensaje-fecha">' + fecha + "</span>" +
+          "</div>" +
+          "<p>" + escapar(m.texto) + "</p>" +
+          (m.leido ? "" : '<button class="segundo" onclick="marcarLeido(\'' + escapar(m.id) + '\')">[ MARCAR COMO LEÍDO ]</button>') +
+        "</div>";
+      }).join("");
+
+      // Si hay algo sin leer, avisamos con un boton para marcarlo todo
+      if (r.noLeidos > 0) {
+        contenedor.innerHTML += '<button onclick="marcarTodosLeidos()">[ MARCAR TODO COMO LEÍDO ]</button>';
+      }
+    }
+
+    async function marcarLeido(id) {
+      await pedir("/api/mensajes/leer", { id: id });
+      cargarMensajes();
+      refrescarNav();
+    }
+
+    async function marcarTodosLeidos() {
+      await pedir("/api/mensajes/leer", {});
+      cargarMensajes();
+      refrescarNav();
+    }
+
+    init();
+  </script>
+</body>
+</html>

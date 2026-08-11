@@ -1,0 +1,270 @@
+{
+  "usuarios": {
+    "demo": {
+      "contrasena": "bbf9c1471e4e318cf93ef14eb754e7c1:39db7fd3dce5386232cf90699c4df8ffb4e760bae15417e6a99a4a628fce6932",
+      "rol": "casual",
+      "estrellas": 0,
+      "elo": 1500,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "verde"
+      },
+      "fechaRegistro": 1786287789271,
+      "historial": []
+    },
+    "bateriadelitio777": {
+      "contrasena": "50369208354d3bc3e3debb26d9ba6739:9f5e7ce4862de3be19c429aa51b5841ad8641dcda869cc8399b85d2a65b7de1a",
+      "rol": "casual",
+      "estrellas": 2,
+      "elo": 1498,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [
+        "primeros-pasos"
+      ],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "cian"
+      },
+      "fechaRegistro": 1786288261286,
+      "historial": [
+        {
+          "rival": "nestor",
+          "resultado": "perdió",
+          "elo": 1498,
+          "fecha": 1786360698244
+        },
+        {
+          "rival": "superdev",
+          "resultado": "ganó",
+          "elo": 1515,
+          "fecha": 1786290463494
+        }
+      ]
+    },
+    "brunittis": {
+      "contrasena": "6e2c1570a3d77c07c376ec651b747baa:e5125de51c62d2f49bd1f866f50689e6ebc90a651bec38c16faa85365982a9a4",
+      "rol": "casual",
+      "estrellas": 8,
+      "elo": 1516,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [
+        "primeros-pasos"
+      ],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "verde"
+      },
+      "fechaRegistro": 1786288604969,
+      "historial": [
+        {
+          "rival": "brunittis",
+          "resultado": "ganó",
+          "elo": 1516,
+          "fecha": 1786288647246
+        },
+        {
+          "rival": "brunittis",
+          "resultado": "perdió",
+          "elo": 1484,
+          "fecha": 1786288647246
+        }
+      ]
+    },
+    "pastelondepapa999": {
+      "contrasena": "ec1ccdb995788a633d240d37a1ece944:a83fde59665165a804abaa7012cea793eb38a654d9888dba15a92f793c66a43b",
+      "rol": "moderador",
+      "estrellas": 0,
+      "elo": 1500,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "verde"
+      },
+      "fechaRegistro": 1786288956995,
+      "historial": []
+    },
+    "superdev": {
+      "contrasena": "951a3df5585eda9cb39924f8bbd639f8:f7d8da1db422ac8371f4cbc31df0e6ff6e440fac15e4fa3635996592bb149ec7",
+      "rol": "supermoderador",
+      "estrellas": 12,
+      "elo": 1469,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [
+        "primeros-pasos",
+        "matemago"
+      ],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "verde"
+      },
+      "fechaRegistro": 1786288957091,
+      "historial": [
+        {
+          "rival": "bateriadelitio777",
+          "resultado": "perdió",
+          "elo": 1469,
+          "fecha": 1786290463494
+        },
+        {
+          "rival": "superdev",
+          "resultado": "perdió",
+          "elo": 1484,
+          "fecha": 1786289371004
+        },
+        {
+          "rival": "superdev",
+          "resultado": "ganó",
+          "elo": 1516,
+          "fecha": 1786289371004
+        }
+      ]
+    },
+    "nestor": {
+      "contrasena": "2fa5a92ebfe34be62d4115749647eccd:9ec85e9b65791ab936abcdc2523e781c448cf9af4a677149edeac73c2b795610",
+      "rol": "casual",
+      "estrellas": 0,
+      "elo": 1517,
+      "estado": "activo",
+      "finSuspension": null,
+      "trofeos": [],
+      "personalizacion": {
+        "titulo": "Novato",
+        "color": "verde"
+      },
+      "fechaRegistro": 1786360581882,
+      "historial": [
+        {
+          "rival": "bateriadelitio777",
+          "resultado": "ganó",
+          "elo": 1517,
+          "fecha": 1786360698244
+        }
+      ]
+    }
+  },
+  "reclamos": [
+    {
+      "id": "8f245d85ddc5",
+      "autor": "brunittis",
+      "tipo": "pvp",
+      "enunciado": "Reclamo de partida vs desconocido",
+      "eleccion": "Puntos obtenidos",
+      "correcta": "Resultado final: brunittis",
+      "justificacion": "Creo que el resultado de la partida no fue correcto.",
+      "estado": "rechazado",
+      "respuestaMod": "resultado correcto",
+      "fecha": 1786288655687,
+      "revisadoPor": "pastelondepapa999"
+    },
+    {
+      "id": "ca051a106df8",
+      "autor": "brunittis",
+      "tipo": "pvp",
+      "enunciado": "Reclamo de partida vs desconocido",
+      "eleccion": "Puntos obtenidos",
+      "correcta": "Resultado final: brunittis",
+      "justificacion": "Creo que el resultado de la partida no fue correcto.",
+      "estado": "rechazado",
+      "respuestaMod": "el resultado era correcto",
+      "fecha": 1786288657991,
+      "revisadoPor": "pastelondepapa999"
+    },
+    {
+      "id": "0ee913f97dc6",
+      "autor": "demo",
+      "tipo": "ejercicio",
+      "enunciado": "3x=9, x=?",
+      "eleccion": "4",
+      "correcta": "3",
+      "justificacion": "respondi 3 y me la marco mal",
+      "estado": "rechazado",
+      "respuestaMod": "la respuesta correcta es 3, tu respuesta 4 no era",
+      "fecha": 1786289002186,
+      "revisadoPor": "pastelondepapa999"
+    },
+    {
+      "id": "b499c2f88a8b",
+      "autor": "superdev",
+      "tipo": "pvp",
+      "enunciado": "Reclamo de partida vs desconocido",
+      "eleccion": "Puntos obtenidos",
+      "correcta": "Resultado final: bateriadelitio777",
+      "justificacion": "Creo que el resultado de la partida no fue correcto.",
+      "estado": "aprobado",
+      "respuestaMod": "lil chigga no podes hacer autoreclamo",
+      "fecha": 1786290475803,
+      "revisadoPor": "superdev"
+    },
+    {
+      "id": "a65d1bb7b7c6",
+      "autor": "nestor",
+      "tipo": "pvp",
+      "enunciado": "Reclamo de partida vs desconocido",
+      "eleccion": "Puntos obtenidos",
+      "correcta": "Resultado final: nestor",
+      "justificacion": "Creo que el resultado de la partida no fue correcto.",
+      "estado": "rechazado",
+      "respuestaMod": "bruno hizo bien puto",
+      "fecha": 1786360706668,
+      "revisadoPor": "superdev"
+    },
+    {
+      "id": "d938f6fff68f",
+      "autor": "bateriadelitio777",
+      "tipo": "pvp",
+      "enunciado": "Reclamo de partida vs desconocido",
+      "eleccion": "Puntos obtenidos",
+      "correcta": "Resultado final: nestor",
+      "justificacion": "Creo que el resultado de la partida no fue correcto.",
+      "estado": "aprobado",
+      "respuestaMod": "vos ganaste",
+      "fecha": 1786360710492,
+      "revisadoPor": "superdev"
+    }
+  ],
+  "mensajes": [
+    {
+      "id": "wmvul0",
+      "para": "nestor",
+      "de": "moderacion",
+      "texto": "Tu reclamo (Reclamo de partida vs desconocido) fue RECHAZADO. El moderador dijo: bruno hizo bien puto",
+      "fecha": 1786360848431,
+      "leido": true
+    },
+    {
+      "id": "mk1gro",
+      "para": "bateriadelitio777",
+      "de": "moderacion",
+      "texto": "Tu reclamo (Reclamo de partida vs desconocido) fue APROBADO. El moderador dijo: vos ganaste",
+      "fecha": 1786360855819,
+      "leido": true
+    }
+  ],
+  "sesiones": {
+    "f48a8377abd9366dd9ff411502a333402289277953d8b9c8": "demo",
+    "2fe797ed2cac836dd03838bf1a5dc2373297bb2e035c2242": "pastelondepapa999",
+    "e8e6aae2dcdc525767d1ea1a013438e855d8be5c285d0201": "superdev",
+    "c7a28de905c854413e1736fc963156f332d4188150676546": "superdev",
+    "68db549f5e24f94fd56eb99fe01d1124024447e07802e473": "demo",
+    "323893af9ea6377fa32af236f2eaec88cf69abf19bf62f7a": "pastelondepapa999",
+    "d28c3b3f0c84c0e06bd665cec140c5991221576249916980": "superdev",
+    "d751b00e42add4e53e17f078af856cc496bfcca55e5f2bd3": "bateriadelitio777",
+    "baf0c1124584d4bab07600ba2d196f5093dc108d735b9df3": "zztest",
+    "0078ef323dae15654c1d1d8bd8e3a748d93ad232b60aa11d": "zzmod",
+    "968afa31e56d97f0ad8affb27529388465cae6408dc2a9f5": "zzmod",
+    "942ebb86a0ab502c32d7a8d8f32d178c9192a5b1baacee4e": "zztest",
+    "f91629a2198a4366e1a7a414b7cf6f2198305d05c133c754": "zzmod",
+    "a59341ac87526e6743a8822ec35c455603fa1d096896975e": "zzmod",
+    "e29c558083e8bc03fcdb7335511e3dee8efc9ffdbd708d8a": "nestor",
+    "33ceab0c4da33a0fdc0759e90328a73d10fdd383216f76a6": "superdev",
+    "359cdcce23464dc9bb3ccdbce9ed7dcd250c51b59a00df24": "bateriadelitio777"
+  }
+}

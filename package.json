@@ -1,0 +1,13 @@
+{
+  "name": "expotecnia-matematica",
+  "version": "1.0.0",
+  "description": "App web para la expotecnia: lecciones, ejercicios y PvP de matematicas con estetica terminal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

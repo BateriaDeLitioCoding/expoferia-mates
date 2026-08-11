@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Ejercicios</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>EJERCICIOS <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    Modo práctica individual. Cada acierto suma <span class="estrella">★ estrellas</span>
+    (más dificultad = más estrellas). Si creés que tu respuesta era correcta, ¡reclamala!
+  </p>
+
+  <!-- Mensajes -->
+  <div id="mensaje" class="oculto"></div>
+
+  <!-- ============ CONFIGURACION ============ -->
+  <div id="configuracion" class="caja">
+    <div class="barra-titulo"><span class="i-ejercicios"></span>CONFIGURAR LA PRÁCTICA</div>
+    <div class="fila">
+      <div>
+        <label for="tema">Tema</label>
+        <select id="tema"></select>
+      </div>
+      <div>
+        <label for="dificultad">Dificultad</label>
+        <select id="dificultad">
+          <option value="azar">Al azar</option>
+          <option value="facil">Fácil (1★)</option>
+          <option value="media">Media (2★)</option>
+          <option value="dificil">Difícil (3★)</option>
+        </select>
+      </div>
+      <div>
+        <label for="cantidad">Preguntas</label>
+        <select id="cantidad">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="8">8</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="empezar()">[ EMPEZAR ]</button>
+  </div>
+
+  <!-- ============ JUEGO ============ -->
+  <div id="juego" class="oculto">
+    <div class="caja">
+      <div class="barra-titulo"><span class="i-bombilla"></span>PREGUNTA <span id="numPregunta"></span></div>
+      <p class="pregunta" id="enunciado"></p>
+      <div id="opciones"></div>
+
+      <!-- Explicacion que aparece despues de responder -->
+      <div id="procedimiento" class="procedimiento oculto"></div>
+
+      <div id="accionesRespuesta" class="oculto">
+        <button onclick="siguiente()">[ SIGUIENTE → ]</button>
+        <button class="segundo" onclick="abrirReclamo()">[ RECLAMAR ]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FINAL ============ -->
+  <div id="final" class="caja oculto">
+    <div class="barra-titulo"><span class="i-puntos"></span>RESULTADO DE LA PRÁCTICA</div>
+    <h2 id="resultadoTexto"></h2>
+    <p id="estrellasGanadas"></p>
+    <button onclick="volverAConfigurar()">[ OTRA PRÁCTICA ]</button>
+  </div>
+
+  <!-- ============ FORMULARIO DE RECLAMO ============ -->
+  <div id="reclamoForm" class="caja oculto">
+    <div class="barra-titulo"><span class="i-bandera"></span>RECLAMO PARA EL MODERADOR</div>
+    <p class="chico">¿Creés que la respuesta correcta estaba mal? Explicanos por qué.</p>
+    <textarea id="reclamoTexto" placeholder="Escribí acá tu justificación..."></textarea>
+    <button onclick="enviarReclamo()">[ ENVIAR RECLAMO ]</button>
+    <button class="segundo" onclick="cancelarReclamo()">[ CANCELAR ]</button>
+    <div id="mensajeReclamo" class="oculto"></div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE EJERCICIOS
+    // Estado del juego: la lista de preguntas y en cual estamos.
+    // ----------------------------------------------------------
+    let preguntas = [];
+    let indice = 0;
+    let acertadas = 0;
+    let preguntaActual = null; // la pregunta que estamos viendo
+    let respondida = false;    // si ya respondimos la actual
+
+    async function init() {
+      await cargarNav();
+
+      // Cargamos el selector de temas desde el servidor
+      const r = await pedir("/api/temas");
+      if (r.ok) {
+        const opciones = '<option value="azar">Todos los temas</option>' + r.temas.map(function (t) {
+          return '<option value="' + t.id + '">' + escapar(t.nombre) + "</option>";
+        }).join("");
+        document.getElementById("tema").innerHTML = opciones;
+      }
+    }
+
+    // Empieza una practica: pide las preguntas al servidor
+    async function empezar() {
+      const tema = document.getElementById("tema").value;
+      const dificultad = document.getElementById("dificultad").value;
+      const cantidad = document.getElementById("cantidad").value;
+
+      const r = await pedir("/api/ejercicios?tema=" + tema + "&dificultad=" + dificultad + "&cantidad=" + cantidad);
+      if (!r.ok || !r.preguntas.length) {
+        mostrarError("mensaje", "No hay ejercicios para esa combinación. Probá otra.");
+        return;
+      }
+
+      preguntas = r.preguntas;
+      indice = 0;
+      acertadas = 0;
+      ocultarMensaje("mensaje");
+
+      document.getElementById("configuracion").classList.add("oculto");
+      document.getElementById("final").classList.add("oculto");
+      document.getElementById("juego").classList.remove("oculto");
+
+      mostrarPregunta();
+    }
+
+    // Muestra la pregunta actual con sus opciones
+    function mostrarPregunta() {
+      const p = preguntas[indice];
+      preguntaActual = p;
+      respondida = false;
+
+      document.getElementById("numPregunta").textContent = (indice + 1) + "/" + preguntas.length;
+      document.getElementById("enunciado").textContent = p.enunciado;
+      document.getElementById("procedimiento").classList.add("oculto");
+      document.getElementById("accionesRespuesta").classList.add("oculto");
+
+      // Dibujamos las opciones como botones
+      document.getElementById("opciones").innerHTML = p.opciones.map(function (opcion, i) {
+        return '<button class="opcion" onclick="elegir(' + i + ')">[' + "ABCD" [i] + "] " + escapar(opcion) + "</button>";
+      }).join("");
+    }
+
+    // El jugador elige una opcion
+    async function elegir(i) {
+      if (respondida) return;
+      respondida = true;
+
+      const p = preguntaActual;
+      const correcta = i === p.respuesta;
+
+      // Pintamos verde la correcta y rojo la elegida (si fallo)
+      document.getElementById("opciones").innerHTML = p.opciones.map(function (opcion, j) {
+        let clase = "opcion ";
+        if (j === p.respuesta) clase += "correcta";
+        else if (j === i && !correcta) clase += "incorrecta";
+        return '<button class="' + clase + '" disabled>[' + "ABCD" [j] + "] " + escapar(opcion) + "</button>";
+      }).join("");
+
+      // Mostramos la explicacion del ejercicio
+      const proc = document.getElementById("procedimiento");
+      proc.classList.remove("oculto");
+      proc.innerHTML = correcta
+        ? "<strong>[OK] CORRECTO.</strong> " + escapar(p.procedimiento)
+        : "<strong>[X] INCORRECTO.</strong> La correcta era [" + "ABCD"[p.respuesta] + "].<br>" + escapar(p.procedimiento);
+
+      if (correcta) acertadas++;
+
+      // Avisamos al servidor para que sume las estrellas
+      const r = await pedir("/api/ejercicios/resolver", {
+        tema: p.tema,
+        dificultad: p.dificultad,
+        acerto: correcta,
+      });
+
+      if (r.ok && r.nuevosTrofeos && r.nuevosTrofeos.length) {
+        mostrarOk("mensaje", "¡Nuevo trofeo desbloqueado: " + r.nuevosTrofeos.map(function (t) { return t.nombre; }).join(", ") + "!");
+      }
+
+      // Mostramos el boton siguiente y el de reclamar
+      document.getElementById("accionesRespuesta").classList.remove("oculto");
+      await refrescarNav(); // actualiza las estrellas en la barra
+    }
+
+    function siguiente() {
+      indice++;
+      if (indice < preguntas.length) {
+        mostrarPregunta();
+      } else {
+        terminar();
+      }
+    }
+
+    function terminar() {
+      document.getElementById("juego").classList.add("oculto");
+      document.getElementById("final").classList.remove("oculto");
+      document.getElementById("resultadoTexto").textContent = "Acertaste " + acertadas + " de " + preguntas.length;
+      document.getElementById("estrellasGanadas").innerHTML =
+        acertadas === preguntas.length ? '<span class="i-trofeo"></span>&gt;&gt;&gt; PERFECTO &lt;&lt;&lt;' : "Seguí practicando, ya casi lo tenés.";
+    }
+
+    function volverAConfigurar() {
+      document.getElementById("final").classList.add("oculto");
+      document.getElementById("configuracion").classList.remove("oculto");
+    }
+
+    // ---------------- RECLAMOS ----------------
+    function abrirReclamo() {
+      document.getElementById("reclamoForm").classList.remove("oculto");
+      document.getElementById("mensajeReclamo").classList.add("oculto");
+    }
+
+    function cancelarReclamo() {
+      document.getElementById("reclamoForm").classList.add("oculto");
+    }
+
+    async function enviarReclamo() {
+      const p = preguntaActual;
+      const justificacion = document.getElementById("reclamoTexto").value;
+      const r = await pedir("/api/reclamos", {
+        tipo: "ejercicio",
+        enunciado: p.enunciado,
+        eleccion: "Mi respuesta",
+        correcta: p.opciones[p.respuesta],
+        justificacion: justificacion,
+      });
+
+      if (r.ok) {
+        mostrarOk("mensajeReclamo", "Reclamo enviado. Un moderador lo va a revisar.");
+        document.getElementById("reclamoTexto").value = "";
+        setTimeout(function () { cancelarReclamo(); ocultarMensaje("mensajeReclamo"); }, 3000);
+      } else {
+        mostrarError("mensajeReclamo", r.error);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

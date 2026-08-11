@@ -1,0 +1,10 @@
+# Dependencias (no se suben, cada uno las descarga con `npm install`)
+node_modules/
+
+# Logs y archivos temporales
+npm-debug.log*
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Moderación</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>MODERACIÓN <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    Panel para moderadores: acá llegan los reclamos de los jugadores
+    y las herramientas para mantener el orden.
+  </p>
+
+  <div id="mensaje" class="oculto"></div>
+
+  <!-- ============ RECLAMOS ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-moderacion"></span>BANDEJA DE RECLAMOS</div>
+    <div id="listaReclamos"></div>
+  </div>
+
+  <!-- ============ SUSPENSIONES (moderador) ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-candado"></span>SUSPENDER USUARIO</div>
+    <div class="fila">
+      <div>
+        <label for="sus-nombre">Usuario a suspender</label>
+        <input id="sus-nombre" type="text" placeholder="nombre de usuario">
+      </div>
+      <div>
+        <label for="sus-tipo">Tipo</label>
+        <select id="sus-tipo">
+          <option value="temporal">Temporal (por días)</option>
+          <option value="permanente">Permanente</option>
+        </select>
+      </div>
+      <div>
+        <label for="sus-dias">Días (si es temporal)</label>
+        <input id="sus-dias" type="number" min="1" max="365" value="7">
+      </div>
+    </div>
+    <button class="peligro" onclick="suspenderUsuario()">[ SUSPENDER ]</button>
+  </div>
+
+  <!-- ============ ROLES (solo supermoderador) ============ -->
+  <div id="panelRoles" class="caja oculto">
+    <div class="barra-titulo"><span class="i-corona"></span>ASIGNAR ROL DE MODERADOR (SOLO SUPER MOD)</div>
+    <div class="fila">
+      <div>
+        <label for="rol-nombre">Usuario</label>
+        <input id="rol-nombre" type="text" placeholder="nombre de usuario">
+      </div>
+      <div>
+        <label for="rol-nuevo">Nuevo rol</label>
+        <select id="rol-nuevo">
+          <option value="moderador">Moderador</option>
+          <option value="casual">Casual (quitar rol)</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="cambiarRol()">[ CAMBIAR ROL ]</button>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE MODERACION
+    // Solo la pueden ver moderadores y supermoderadores (la barra
+    // de navegacion solo aparece si tenes el rol).
+    // ----------------------------------------------------------
+    async function init() {
+      await cargarNav();
+
+      // El panel de roles solo lo ve el supermoderador
+      if (USUARIO.rol === "supermoderador") {
+        document.getElementById("panelRoles").classList.remove("oculto");
+      }
+
+      cargarReclamos();
+    }
+
+    // Baja la lista de reclamos del servidor y los dibuja
+    async function cargarReclamos() {
+      const r = await pedir("/api/reclamos");
+      const contenedor = document.getElementById("listaReclamos");
+
+      if (!r.ok) {
+        contenedor.innerHTML = '<p class="mensaje-error">' + escapar(r.error) + "</p>";
+        return;
+      }
+      if (!r.reclamos.length) {
+        contenedor.innerHTML = '<p class="chico">No hay reclamos por ahora. Todo tranquilo.</p>';
+        return;
+      }
+
+      contenedor.innerHTML = r.reclamos.map(function (rec) {
+        const estadoColor = rec.estado === "pendiente" ? "var(--amarillo)" : rec.estado === "aprobado" ? "var(--verde)" : "var(--error)";
+        const esMio = rec.autor === USUARIO.nombre;
+        // Si es tu propio reclamo, no te mostramos los botones de
+        // resolver (no podés auto-aprobarte; otro mod debe verlo).
+        const acciones = (rec.estado === "pendiente" && !esMio) ? '<div class="fila"><div>' +
+            '<label>Tu justificación (obligatoria)</label>' +
+            '<input id="just-' + escapar(rec.id) + '" type="text" placeholder="¿qué decidiste y por qué?">' +
+            '<button onclick="resolverReclamo(\'' + escapar(rec.id) + '\', \'aprobado\')">[ APROBAR ]</button>' +
+            '<button class="peligro" onclick="resolverReclamo(\'' + escapar(rec.id) + '\', \'rechazado\')">[ RECHAZAR ]</button>' +
+          "</div></div>" : "";
+        const avisoMio = esMio && rec.estado === "pendiente"
+          ? '<p class="chico" style="color:var(--amarillo)">[!] Este reclamo es tuyo. No podés resolverlo: debe revisarlo otro moderador.</p>'
+          : "";
+        return '<div class="caja">' +
+          '<div class="barra-titulo">RECLAMO #' + escapar(rec.id) + ' · <span style="color:' + estadoColor + '">' + escapar(rec.estado).toUpperCase() + "</span></div>" +
+          "<p><strong>De:</strong> @" + escapar(rec.autor) + "</p>" +
+          "<p><strong>Enunciado:</strong> " + escapar(rec.enunciado) + "</p>" +
+          "<p><strong>Elegido:</strong> " + escapar(rec.eleccion) + "</p>" +
+          "<p><strong>Respuesta marcada como correcta:</strong> " + escapar(rec.correcta) + "</p>" +
+          "<p><strong>Justificación del jugador:</strong> " + escapar(rec.justificacion) + "</p>" +
+          (rec.respuestaMod ? "<p><strong>Respuesta del moderador:</strong> " + escapar(rec.respuestaMod) + "</p>" : "") +
+          avisoMio +
+          acciones +
+        "</div>";
+      }).join("");
+    }
+
+    async function resolverReclamo(id, decision) {
+      const justificacion = document.getElementById("just-" + id).value;
+      if (!justificacion) {
+        mostrarError("mensaje", "Escribí una justificación antes de resolver el reclamo.");
+        return;
+      }
+      const r = await pedir("/api/reclamos/resolver", { id, decision, justificacion });
+      if (r.ok) {
+        mostrarOk("mensaje", "Reclamo resuelto.");
+        setTimeout(function () { ocultarMensaje("mensaje"); }, 2000);
+        cargarReclamos();
+      } else {
+        mostrarError("mensaje", r.error);
+      }
+    }
+
+    async function suspenderUsuario() {
+      const r = await pedir("/api/suspender", {
+        usuario: document.getElementById("sus-nombre").value,
+        tipo: document.getElementById("sus-tipo").value,
+        dias: document.getElementById("sus-dias").value,
+      });
+      if (r.ok) {
+        mostrarOk("mensaje", "Usuario suspendido.");
+        setTimeout(function () { ocultarMensaje("mensaje"); }, 2000);
+      } else {
+        mostrarError("mensaje", r.error);
+      }
+    }
+
+    async function cambiarRol() {
+      const r = await pedir("/api/roles", {
+        usuario: document.getElementById("rol-nombre").value,
+        nuevoRol: document.getElementById("rol-nuevo").value,
+      });
+      if (r.ok) {
+        mostrarOk("mensaje", "Rol actualizado para @" + r.usuario.nombre);
+        setTimeout(function () { ocultarMensaje("mensaje"); }, 2000);
+      } else {
+        mostrarError("mensaje", r.error);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Acceso</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div class="caja caja-doble" style="max-width: 620px; margin: 30px auto;">
+    <div class="barra-titulo"><span class="i-candado"></span>SISTEMA DE ACCESO v1.0</div>
+
+    <pre class="ascii-art"> _ __   __ _    _   _     _____    _   _
+| '_ \ / _` |  / \ | |  |_   _|  | | | |
+| |_) | (_| | | ( ) | |    | |    | |_| |
+| .__/ \__, |  | | | | |    | |    |  _  |
+|_|    |___/   |_| |_|_|    |_|    |_| |_|</pre>
+
+    <h2>Bienvenido a MATH$_TERMINAL <span class="cursor"></span></h2>
+    <p class="subtitulo">
+      Aprendé matemática jugando: lecciones, ejercicios y PvP contra otros.
+      Estilo <strong>chess.com</strong>, estética <strong>terminal</strong>.
+    </p>
+
+    <!-- Mensajes de error/exito -->
+    <div id="mensaje" class="oculto"></div>
+
+    <!-- ============ LOGIN ============ -->
+    <div id="vista-login">
+      <h3>&gt; Iniciar sesión</h3>
+      <label for="login-nombre">Usuario</label>
+      <input id="login-nombre" type="text" placeholder="ej: carlitos" autocomplete="username">
+
+      <label for="login-contrasena">Contraseña</label>
+      <input id="login-contrasena" type="password" placeholder="******" autocomplete="current-password">
+
+      <button onclick="iniciarSesion()">[ <span class="i-login"></span>ENTRAR ]</button>
+      <button class="segundo" onclick="mostrarRegistro()">[ <span class="i-usuario"></span>REGISTRARSE ]</button>
+    </div>
+
+    <!-- ============ REGISTRO ============ -->
+    <div id="vista-registro" class="oculto">
+      <h3>&gt; Crear cuenta</h3>
+      <label for="reg-nombre">Nombre de usuario</label>
+      <input id="reg-nombre" type="text" placeholder="solo letras, numeros, . y _" autocomplete="username">
+
+      <label for="reg-contrasena">Contraseña (mínimo 4 caracteres)</label>
+      <input id="reg-contrasena" type="password" placeholder="******" autocomplete="new-password">
+
+      <button onclick="registrarse()">[ <span class="i-check"></span>CREAR CUENTA ]</button>
+      <button class="segundo" onclick="mostrarLogin()">[ <span class="i-login"></span>YA TENGO CUENTA ]</button>
+    </div>
+
+    <div class="fila" style="margin-top:14px">
+      <button data-tema-btn onclick="alternarTema()">[ MODO CLARO ]</button>
+      <p class="chico texto-centro" style="margin:auto 0 0 0; padding-left:12px">
+        El ELO y las estrellas son el premio por jugar bien
+      </p>
+    </div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // LOGIN / REGISTRO
+    // Estas funciones mandan los datos al servidor (/api/login y
+    // /api/registro) y si todo sale bien, entran a la app.
+    // ----------------------------------------------------------
+
+    // Al abrir la pagina, si ya estabamos logueados entramos directo
+    pedir("/api/yo").then(function (r) {
+      if (r.usuario) window.location.href = "app.html";
+    });
+
+    function mostrarRegistro() {
+      ocultarMensaje("mensaje");
+      document.getElementById("vista-login").classList.add("oculto");
+      document.getElementById("vista-registro").classList.remove("oculto");
+    }
+
+    function mostrarLogin() {
+      ocultarMensaje("mensaje");
+      document.getElementById("vista-registro").classList.add("oculto");
+      document.getElementById("vista-login").classList.remove("oculto");
+    }
+
+    async function iniciarSesion() {
+      const nombre = document.getElementById("login-nombre").value;
+      const contrasena = document.getElementById("login-contrasena").value;
+      const r = await pedir("/api/login", { nombre, contrasena });
+
+      if (!r.ok) {
+        mostrarError("mensaje", r.error);
+      } else if (r.usuario.estado === "suspendido_permanente") {
+        mostrarError("mensaje", "Tu cuenta está suspendida permanentemente.");
+      } else if (r.usuario.estado === "suspendido_temporal" && r.usuario.finSuspension > Date.now()) {
+        const dias = Math.ceil((r.usuario.finSuspension - Date.now()) / (24 * 60 * 60 * 1000));
+        mostrarError("mensaje", "Tu cuenta está suspendida temporalmente. Quedan " + dias + " días.");
+      } else {
+        window.location.href = "app.html";
+      }
+    }
+
+    async function registrarse() {
+      const nombre = document.getElementById("reg-nombre").value;
+      const contrasena = document.getElementById("reg-contrasena").value;
+      const r = await pedir("/api/registro", { nombre, contrasena });
+
+      if (!r.ok) {
+        mostrarError("mensaje", r.error);
+      } else {
+        window.location.href = "app.html";
+      }
+    }
+
+    // Permitir entrar con la tecla ENTER
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !document.getElementById("vista-login").classList.contains("oculto")) iniciarSesion();
+      if (e.key === "Enter" && !document.getElementById("vista-registro").classList.contains("oculto")) registrarse();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Inicio</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>BIENVENIDO <span id="nombreUsuario"></span> <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    Elegí un módulo para empezar. La idea es que aprender matemática sea tan
+    adictivo como jugar una partida online.
+  </p>
+
+  <!-- ============ TARJETAS DE ACCESO RAPIDO ============ -->
+  <div class="grid-lecciones">
+    <div class="caja" onclick="location.href='lecciones.html'" style="cursor:pointer">
+      <div class="barra-titulo">[1] MÓDULO 1</div>
+      <h3><span class="i-lecciones"></span>Lecciones</h3>
+      <p>Aprendé teoría con explicaciones simples: básica, aritmética, álgebra, geometría y trigonometría.</p>
+    </div>
+
+    <div class="caja" onclick="location.href='ejercicios.html'" style="cursor:pointer">
+      <div class="barra-titulo">[2] MÓDULO 2</div>
+      <h3><span class="i-ejercicios"></span>Ejercicios (Single Player)</h3>
+      <p>Practicá solo y ganá <span class="estrella">★ estrellas</span>. Más dificultad = más estrellas. Si algo no te parece, reclamalo.</p>
+    </div>
+
+    <div class="caja" onclick="location.href='pvp.html'" style="cursor:pointer">
+      <div class="barra-titulo">[3] MÓDULO 3</div>
+      <h3><span class="i-pvp"></span>PvP multijugador</h3>
+      <p>Enfrentate a otro jugador en tiempo real. Ganás ELO, perdés ELO. ¿Quién llega más lejos?</p>
+    </div>
+
+    <div class="caja" onclick="location.href='perfil.html'" style="cursor:pointer">
+      <div class="barra-titulo">[4] MÓDULO 4</div>
+      <h3><span class="i-perfil"></span>Perfil y trofeos</h3>
+      <p>Tus estrellas, tu ELO, tus logros y la clasificación global.</p>
+    </div>
+  </div>
+
+  <!-- Estado del usuario -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-terminal"></span>TU ESTADO</div>
+    <div class="fila">
+      <div>
+        <h3><span class="estrella">★</span> Estrellas</h3>
+        <p id="estrellas" style="font-size:1.4em">-</p>
+      </div>
+      <div>
+        <h3><span class="i-puntos"></span> ELO</h3>
+        <p id="elo" style="font-size:1.4em">-</p>
+      </div>
+      <div>
+        <h3><span class="i-trofeo"></span> Trofeos</h3>
+        <p id="trofeos">-</p>
+      </div>
+      <div>
+        <h3><span class="i-usuario"></span> Rol</h3>
+        <p id="rol">-</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clasificacion (top 5) -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-puntos"></span>TOP 5 ELO GLOBAL</div>
+    <table>
+      <thead><tr><th>#</th><th>Usuario</th><th>ELO</th><th>Estrellas</th></tr></thead>
+      <tbody id="clasificacion"></tbody>
+    </table>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE INICIO
+    // Muestra el estado del usuario y el top 5 de la clasificacion.
+    // ----------------------------------------------------------
+    async function init() {
+      await cargarNav(); // si no estas logueado te manda al login
+
+      // Datos del usuario
+      document.getElementById("nombreUsuario").textContent = nombreLindo(USUARIO.nombre);
+      document.getElementById("estrellas").textContent = USUARIO.estrellas;
+      document.getElementById("elo").textContent = USUARIO.elo;
+      document.getElementById("trofeos").textContent = USUARIO.trofeos.length + " desbloqueados";
+      document.getElementById("rol").textContent =
+        USUARIO.rol === "supermoderador" ? "SuperModerador" :
+        USUARIO.rol === "moderador" ? "Moderador" : "Casual";
+
+      // Clasificacion
+      const r = await pedir("/api/clasificacion");
+      const tbody = document.getElementById("clasificacion");
+      if (r.ok && r.clasificacion.length) {
+        tbody.innerHTML = r.clasificacion.slice(0, 5).map(function (u, i) {
+          return "<tr>" +
+            "<td>" + (i + 1) + "</td>" +
+            "<td>@" + escapar(u.nombre) + "</td>" +
+            "<td>" + u.elo + "</td>" +
+            "<td>★ " + u.estrellas + "</td>" +
+          "</tr>";
+        }).join("");
+      } else {
+        tbody.innerHTML = '<tr><td colspan="4" class="chico">Todavía no hay jugadores.</td></tr>';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

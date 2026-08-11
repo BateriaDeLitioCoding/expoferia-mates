@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Perfil</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>PERFIL <span class="cursor"></span></h1>
+  <p class="subtitulo">Tus logros, tu historial y tu personalización.</p>
+
+  <div id="mensaje" class="oculto"></div>
+
+  <!-- ============ DATOS BASICOS ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-usuario"></span>FICHA DEL JUGADOR</div>
+    <div class="fila">
+      <div><h3>Usuario</h3><p id="perfilNombre" style="font-size:1.3em">-</p></div>
+      <div><h3>Rol</h3><p id="perfilRol">-</p></div>
+      <div><h3><span class="estrella">★</span> Estrellas</h3><p id="perfilEstrellas" style="font-size:1.3em">-</p></div>
+      <div><h3>&gt;&gt; ELO</h3><p id="perfilElo" style="font-size:1.3em">-</p></div>
+    </div>
+  </div>
+
+  <!-- ============ PERSONALIZACION ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-engranaje"></span>PERSONALIZACIÓN (se desbloquea con estrellas)</div>
+    <div class="fila">
+      <div>
+        <label for="titulo">Título</label>
+        <input id="titulo" type="text" maxlength="30" placeholder="Ej: Matemago en construcción">
+        <p class="chico">Los títulos más copados se desbloquean con trofeos. Por ahora poné el que quieras.</p>
+      </div>
+      <div>
+        <label for="color">Color de tu nombre</label>
+        <select id="color">
+          <option value="verde">Verde (clásico)</option>
+          <option value="cian">Cian</option>
+          <option value="amarillo">Amarillo</option>
+          <option value="magenta">Magenta</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="guardarPersonalizacion()">[ GUARDAR ]</button>
+  </div>
+
+  <!-- ============ TROFEOS ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-trofeo"></span>TROFEOS</div>
+    <div id="trofeos"></div>
+  </div>
+
+  <!-- ============ HISTORIAL ============ -->
+  <div class="caja">
+    <div class="barra-titulo"><span class="i-pvp"></span>ÚLTIMAS PARTIDAS PVP</div>
+    <table>
+      <thead><tr><th>Rival</th><th>Resultado</th><th>ELO final</th></tr></thead>
+      <tbody id="historial"></tbody>
+    </table>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE PERFIL
+    // Muestra todo lo del usuario y deja cambiar la personalizacion.
+    // Los trofeos bloqueados se muestran grises para darle un
+    // "objetivo" al jugador.
+    // ----------------------------------------------------------
+    const TROFEOS_TODOS = [
+      { id: "primeros-pasos", nombre: "Primeros pasos", descripcion: "1 estrella", estrellas: 1 },
+      { id: "matemago", nombre: "Matemago", descripcion: "10 estrellas", estrellas: 10 },
+      { id: "calculadora-humana", nombre: "Calculadora humana", descripcion: "25 estrellas", estrellas: 25 },
+      { id: "genio", nombre: "Genio", descripcion: "50 estrellas", estrellas: 50 },
+      { id: "duro-de-matar", nombre: "Duro de matar", descripcion: "100 estrellas", estrellas: 100 },
+    ];
+
+    async function init() {
+      await cargarNav();
+
+      document.getElementById("perfilNombre").textContent = nombreLindo(USUARIO.nombre);
+      document.getElementById("perfilRol").textContent =
+        USUARIO.rol === "supermoderador" ? "SuperModerador" :
+        USUARIO.rol === "moderador" ? "Moderador" : "Casual";
+      document.getElementById("perfilEstrellas").textContent = USUARIO.estrellas;
+      document.getElementById("perfilElo").textContent = USUARIO.elo;
+
+      document.getElementById("titulo").value = USUARIO.personalizacion && USUARIO.personalizacion.titulo || "";
+      if (USUARIO.personalizacion && USUARIO.personalizacion.color) {
+        document.getElementById("color").value = USUARIO.personalizacion.color;
+      }
+
+      // Trofeos (los que tiene en verde, los que le faltan en gris)
+      document.getElementById("trofeos").innerHTML = TROFEOS_TODOS.map(function (t) {
+        const tiene = USUARIO.trofeos.includes(t.id);
+        return '<span class="trofeo' + (tiene ? "" : " bloqueado") + '">' +
+          (tiene ? "[*] " : "[ ] ") + escapar(t.nombre) + " — " + escapar(t.descripcion) + "</span>";
+      }).join("");
+
+      // Historial de partidas
+      const historial = USUARIO.historial || [];
+      document.getElementById("historial").innerHTML = historial.length ? historial.map(function (h) {
+        const color = h.resultado === "ganó" ? "var(--verde)" : h.resultado === "perdió" ? "var(--error)" : "var(--amarillo)";
+        return "<tr>" +
+          "<td>vs " + escapar(h.rival) + "</td>" +
+          '<td style="color:' + color + '">' + escapar(h.resultado) + "</td>" +
+          "<td>" + h.elo + "</td>" +
+        "</tr>";
+      }).join("") : '<tr><td colspan="3" class="chico">Todavía no jugaste ninguna partida PvP.</td></tr>';
+    }
+
+    async function guardarPersonalizacion() {
+      const r = await pedir("/api/perfil/personalizacion", {
+        titulo: document.getElementById("titulo").value,
+        color: document.getElementById("color").value,
+      });
+      if (r.ok) {
+        mostrarOk("mensaje", "Personalización guardada.");
+        setTimeout(function () { ocultarMensaje("mensaje"); }, 2500);
+        refrescarNav();
+      } else {
+        mostrarError("mensaje", r.error);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

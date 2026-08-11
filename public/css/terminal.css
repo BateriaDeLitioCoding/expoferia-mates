@@ -1,0 +1,712 @@
+/* ============================================================
+   terminal.css  --  Estetica 100% CLI (consola / terminal)
+   ============================================================
+   Dos temas: OSCURO (default, terminal verde) y CLARO.
+   Se cambian con el atributo data-tema en <html>:
+     <html data-tema="oscuro">  (por defecto)
+     <html data-tema="claro">
+   La interfaz usa caracteres: cajas con esquinas, titulos con
+   "───", botones con "[ ... ]" y flechas ">".
+
+   --------------------------------------------------------------
+   QUE TOCAR AQUI:
+   - Los colores de cada tema (bloques :root y [data-tema="claro"])
+   - La fuente (--fuente)
+   --------------------------------------------------------------
+*/
+
+/* Fuente monoespaciada (si no hay internet usa la de respaldo) */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+/* ============================================================
+   JetBrains Mono NERD FONT (fuente local con iconos)
+   Se sirve desde public/fonts/ para que funcione sin internet.
+   - NerdFont-Regular: texto normal + todos los iconos
+   - NerdFont-Bold  : negritas
+   Los iconos son codepoints de Area de Uso Privado (PUA), por
+   eso solo se ven con esta fuente instalada en la pagina.
+   NOTA: la fuente se registra por JavaScript (js/util.js) con la
+   API FontFace. Asi funciona aunque algun antivirus / proxy del
+   aula bloquee la carga de fuentes por CSS (@font-face).
+   ============================================================ */
+
+/* ---------------- Variables: TEMA OSCURO (default) ---------------- */
+:root, [data-tema="oscuro"] {
+  --fondo: #0a0f0a;          /* fondo de pantalla */
+  --panel: #0d140d;          /* fondo de las cajas */
+  --panel-hover: #101910;    /* hover de filas/tarjetas */
+  --panel-amarillo: #101508; /* caja de mensaje sin leer */
+  --texto: #c8f5d0;          /* texto normal */
+  --texto-oscuro: #5a8f6a;   /* texto secundario */
+  --verde: #33ff66;          /* color principal (terminal) */
+  --verde-oscuro: #1a7a3a;
+  --acento: #33ccff;
+  --amarillo: #ffd23f;
+  --magenta: #ff5ec7;
+  --borde: #2a5a3a;
+  --error: #ff5555;
+  --codigo-bg: #102010;
+  --demo-bg: #0d1a22;
+  --enlace: #33ccff;
+}
+
+/* ---------------- Variables: TEMA CLARO ---------------- */
+[data-tema="claro"] {
+  --fondo: #eef2ec;
+  --panel: #ffffff;
+  --panel-hover: #e6eee8;
+  --panel-amarillo: #faf5e0;
+  --texto: #16241c;
+  --texto-oscuro: #4f6b5a;
+  --verde: #0f7a3a;
+  --verde-oscuro: #2fa04f;
+  --acento: #005f9e;
+  --amarillo: #9a6a00;
+  --magenta: #a01872;
+  --borde: #b9cdbf;
+  --error: #c11f1f;
+  --codigo-bg: #f0f4f1;
+  --demo-bg: #e7eef0;
+  --enlace: #005f9e;
+}
+
+/* ---------------- Estilos base ---------------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--borde) var(--fondo);
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: 'JetBrainsMono NF', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  min-height: 100vh;
+  transition: background 0.2s, color 0.2s;
+}
+
+::selection {
+  background: var(--verde);
+  color: var(--fondo);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--fondo); }
+::-webkit-scrollbar-thumb { background: var(--borde); }
+
+a {
+  color: var(--enlace);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Cursor que titila (efecto terminal) */
+.cursor {
+  display: inline-block;
+  width: 10px;
+  height: 1.1em;
+  background: var(--verde);
+  vertical-align: text-bottom;
+  animation: parpadeo 1s steps(2, start) infinite;
+}
+
+@keyframes parpadeo {
+  to { visibility: hidden; }
+}
+
+/* ---------------- Barra de navegacion ---------------- */
+.nav {
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 10px 14px;
+  margin-bottom: 24px;
+  background: var(--panel);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.nav .logo {
+  color: var(--verde);
+  font-weight: bold;
+  font-size: 1.05em;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+/* Icono "rama git" al lado del logo (estilo repo de terminal) */
+.nav .logo::before {
+  content: "\EA68";
+  margin-right: 8px;
+  opacity: 0.9;
+}
+
+/* Iconos dentro de los enlaces del menu: dejan espacio al texto */
+.nav a [class^="i-"] {
+  margin-right: 6px;
+}
+
+/* Cada enlace del menu se ve como [ OPCION ] */
+.nav a {
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.nav a::before { content: "[ "; opacity: 0.4; }
+.nav a::after { content: " ]"; opacity: 0.4; }
+
+.nav a:hover {
+  color: var(--verde);
+}
+
+/* La pagina en la que estas queda en verde */
+.nav a.activo {
+  color: var(--verde);
+}
+
+.nav .usuario {
+  margin-left: auto;
+  color: var(--texto-oscuro);
+  white-space: nowrap;
+}
+
+.nav .rol {
+  color: var(--amarillo);
+  text-transform: uppercase;
+  font-size: 0.8em;
+  border: 1px solid var(--amarillo);
+  padding: 1px 6px;
+  border-radius: 0;
+}
+
+/* ---------------- Titulos (estilo consola) ---------------- */
+h1 {
+  color: var(--verde);
+  font-size: 1.5em;
+  margin-bottom: 8px;
+  word-break: break-word;
+}
+
+/* Cada pagina arranca con un prompt "$> " */
+h1::before {
+  content: "$> ";
+  color: var(--texto-oscuro);
+  font-weight: normal;
+}
+
+h2 {
+  color: var(--verde);
+  font-size: 1.2em;
+  margin: 20px 0 8px 0;
+}
+
+h2::before {
+  content: "> ";
+  color: var(--texto-oscuro);
+  font-weight: normal;
+}
+
+h3 {
+  color: var(--acento);
+  margin: 14px 0 6px 0;
+}
+
+.subtitulo {
+  color: var(--texto-oscuro);
+  margin-bottom: 20px;
+}
+
+/* ---------------- Cajas (paneles de terminal) ---------------- */
+.caja {
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 16px;
+  margin: 12px 0;
+  background: var(--panel);
+}
+
+.caja-doble {
+  border-style: double; /* borde doble, muy "vieja consola" */
+}
+
+/* Franja de titulo: se ve como  ─── TITULO ───  */
+.barra-titulo {
+  color: var(--verde);
+  font-size: 0.9em;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 10px 0;
+  word-break: break-word;
+}
+
+.barra-titulo::before { content: "─── "; color: var(--texto-oscuro); }
+.barra-titulo::after { content: " ───"; color: var(--texto-oscuro); }
+
+/* ---------------- Botones:  [ HACER ALGO ]  ---------------- */
+button {
+  background: var(--panel);
+  color: var(--verde);
+  border: 1px solid var(--verde);
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 0.95em;
+  border-radius: 0;
+  cursor: pointer;
+  margin: 4px 4px 4px 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+button:hover {
+  background: var(--verde);
+  color: var(--fondo);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.segundo {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+button.segundo:hover {
+  background: var(--acento);
+  color: var(--fondo);
+}
+
+button.peligro {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+button.peligro:hover {
+  background: var(--error);
+  color: var(--fondo);
+}
+
+/* ---------------- Campos de formulario ---------------- */
+input, select, textarea {
+  background: var(--fondo);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.95em;
+  margin: 4px 0 12px 0;
+  width: 100%;
+  caret-color: var(--verde);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--verde);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+label {
+  color: var(--texto-oscuro);
+  font-size: 0.9em;
+}
+
+label::before {
+  content: "» ";
+  opacity: 0.7;
+}
+
+/* ---------------- Mensajes (exito / error) ---------------- */
+.mensaje-error {
+  color: var(--error);
+  border: 1px dashed var(--error);
+  border-radius: 0;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.mensaje-error::before { content: "[!] "; }
+
+.mensaje-ok {
+  color: var(--verde);
+  border: 1px dashed var(--verde);
+  border-radius: 0;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.mensaje-ok::before { content: "[+] "; }
+
+/* ---------------- Ejercicios / preguntas ---------------- */
+.pregunta {
+  font-size: 1.05em;
+  margin-bottom: 12px;
+}
+
+.opcion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+  padding: 9px 12px;
+}
+
+.opcion:hover:not(:disabled) {
+  background: var(--verde-oscuro);
+  color: var(--fondo);
+}
+
+.opcion.correcta {
+  background: var(--verde);
+  color: var(--fondo);
+  font-weight: bold;
+}
+
+.opcion.incorrecta {
+  background: var(--error);
+  color: var(--fondo);
+}
+
+.procedimiento {
+  margin-top: 12px;
+  padding: 10px;
+  border-left: 4px solid var(--acento);
+  background: var(--demo-bg);
+  color: var(--texto);
+}
+
+/* ---------------- Grillas y listas ---------------- */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.fila > div {
+  flex: 1 1 280px;
+}
+
+.grid-lecciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.tarjeta-leccion {
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 14px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.tarjeta-leccion:hover {
+  border-color: var(--verde);
+  background: var(--panel-hover);
+}
+
+.tarjeta-leccion .tema {
+  color: var(--acento);
+  font-size: 0.8em;
+  text-transform: uppercase;
+}
+
+.tarjeta-leccion .titulo {
+  color: var(--verde);
+  font-weight: bold;
+  margin: 6px 0;
+}
+
+.tarjeta-leccion .titulo::before {
+  content: "> ";
+  color: var(--texto-oscuro);
+}
+
+/* ---------------- PvP ---------------- */
+.cuenta-regresiva {
+  font-size: 2em;
+  color: var(--amarillo);
+  text-align: center;
+  margin: 12px 0;
+}
+
+.marcador {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.marcador .jugador {
+  flex: 1;
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 10px;
+  text-align: center;
+}
+
+.marcador .jugador.activo {
+  border-color: var(--verde);
+  background: var(--panel-hover);
+}
+
+.marcador .puntos {
+  font-size: 1.4em;
+  color: var(--verde);
+}
+
+/* ---------------- Tablas ---------------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+th, td {
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+th {
+  color: var(--fondo);
+  background: var(--verde);
+}
+
+tr:hover td {
+  background: var(--panel-hover);
+}
+
+/* ---------------- Trofeos y personalizacion ---------------- */
+.trofeo {
+  display: inline-block;
+  border: 1px solid var(--amarillo);
+  color: var(--amarillo);
+  border-radius: 0;
+  padding: 6px 12px;
+  margin: 4px;
+}
+
+.trofeo.bloqueado {
+  border-color: var(--texto-oscuro);
+  color: var(--texto-oscuro);
+  opacity: 0.6;
+}
+
+.estrella {
+  color: var(--amarillo);
+}
+
+/* ---------------- Leccion (contenido de teoria) ---------------- */
+.leccion-contenido p {
+  margin: 8px 0;
+}
+
+.leccion-contenido p::before {
+  content: "| ";
+  color: var(--texto-oscuro);
+  opacity: 0.5;
+}
+
+.leccion-contenido code {
+  background: var(--codigo-bg);
+  padding: 2px 6px;
+  border-radius: 0;
+  color: var(--verde);
+}
+
+.leccion-contenido pre {
+  background: var(--codigo-bg);
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  padding: 12px;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.leccion-contenido ul, .leccion-contenido ol {
+  margin: 8px 0 8px 24px;
+}
+
+.leccion-contenido .demo {
+  border: 1px dashed var(--acento);
+  border-radius: 0;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--demo-bg);
+}
+
+.leccion-contenido .figure {
+  text-align: center;
+  margin: 14px 0;
+  color: var(--verde);
+}
+
+/* ---------------- Arte ASCII (banner de login) ---------------- */
+.ascii-art {
+  color: var(--verde);
+  font-size: 11px;
+  line-height: 1.2;
+  margin: 10px 0 16px 0;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* ---------------- Utilidades ---------------- */
+.oculto {
+  display: none !important;
+}
+
+.texto-centro {
+  text-align: center;
+}
+
+.chico {
+  font-size: 0.85em;
+  color: var(--texto-oscuro);
+}
+
+/* ---------------- Pie de pagina (como la ultima linea) ---------------- */
+.pie {
+  margin-top: 40px;
+  border-top: 1px dashed var(--borde);
+  padding-top: 10px;
+  color: var(--texto-oscuro);
+  font-size: 0.8em;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------------- Bandeja de mensajes ---------------- */
+.nav-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--amarillo);
+  color: var(--amarillo);
+  border-radius: 0;
+  font-size: 0.8em;
+  line-height: 1.4;
+}
+
+.mensaje {
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--texto-oscuro);
+  border-radius: 0;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+
+.mensaje-no-leido {
+  border-left-color: var(--amarillo);
+  background: var(--panel-amarillo);
+}
+
+.mensaje-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.mensaje-fecha {
+  margin-left: auto;
+  color: var(--texto-oscuro);
+  font-size: 0.8em;
+}
+
+.etiqueta-verde {
+  border: 1px solid var(--verde);
+  color: var(--verde);
+  font-size: 0.75em;
+  padding: 1px 6px;
+  border-radius: 0;
+}
+
+.etiqueta-amarilla {
+  border: 1px solid var(--amarillo);
+  color: var(--amarillo);
+  font-size: 0.75em;
+  padding: 1px 6px;
+  border-radius: 0;
+}
+
+/* ---------------- Iconos NERD FONT ----------------
+   Cada clase dibuja un icono con content + un codepoint
+   del Area de Uso Privado de JetBrainsMono NF. Para usarlo
+   escribi en el HTML:  <span class="i-inicio"></span>
+   (la separacion con el texto ya viene incluida)
+   --------------------------------------------------- */
+[class^="i-"]::before {
+  display: inline-block;
+  vertical-align: -0.05em;
+}
+
+[class^="i-"] {
+  margin-right: 6px;
+}
+
+.i-inicio::before     { content: "\F056E"; } /* tablero / inicio */
+.i-lecciones::before  { content: "\F02D"; }  /* libro */
+.i-ejercicios::before { content: "\F00EC"; } /* calculadora */
+.i-pvp::before        { content: "\F0787"; } /* espadas cruzadas */
+.i-mensajes::before   { content: "\F01F0"; } /* sobre */
+.i-perfil::before     { content: "\F0538"; } /* trofeo */
+.i-moderacion::before { content: "\F0565"; } /* escudo con check */
+.i-branch::before     { content: "\EA68"; }  /* rama git */
+.i-terminal::before   { content: "\F120"; }  /* terminal */
+.i-trofeo::before     { content: "\F091"; }  /* trofeo solido */
+.i-medalla::before    { content: "\F0987"; } /* medalla */
+.i-estrella::before   { content: "\F005"; }  /* estrella solida */
+.i-alerta::before     { content: "\F071"; }  /* triangulo de aviso */
+.i-check::before      { content: "\F00C"; }  /* visto */
+.i-x::before          { content: "\F00D"; }  /* cruz */
+.i-bombilla::before   { content: "\F0335"; } /* idea */
+.i-corona::before     { content: "\F01A5"; } /* corona */
+.i-poder::before      { content: "\F0425"; } /* boton de encendido */
+.i-chevron::before    { content: "\F054"; }  /* chevron derecha */
+.i-flecha-der::before { content: "\F0142"; } /* chevron derecha (md) */
+.i-basura::before     { content: "\F0A79"; } /* papelera */
+.i-respuesta::before  { content: "\F045A"; } /* responder */
+.i-lupa::before       { content: "\F002"; }  /* buscar */
+.i-campana::before    { content: "\F0F3"; }  /* campana */
+.i-engranaje::before  { content: "\F013"; }  /* config */
+.i-refresh::before    { content: "\F021"; }  /* actualizar */
+.i-mas::before        { content: "\F0415"; } /* mas */
+.i-calendario::before { content: "\F00ED"; } /* calendario */
+.i-bandera::before    { content: "\F024"; }  /* bandera */
+.i-puntos::before     { content: "\F041F"; } /* grafico de barras */
+.i-usuario::before    { content: "\F007"; }  /* usuario */
+.i-candado::before    { content: "\F023"; }  /* candado */
+.i-login::before      { content: "\F090"; }  /* entrar */
+.i-salir::before      { content: "\F08B"; }  /* salir */
+
+/* ---------------- Telefonos ---------------- */
+@media (max-width: 700px) {
+  body { font-size: 13px; padding: 10px; }
+  .ascii-art { font-size: 8px; }
+  .nav { padding: 8px; }
+}

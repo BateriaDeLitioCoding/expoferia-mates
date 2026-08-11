@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MATH$_TERMINAL — Lecciones</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div id="nav" class="nav"></div>
+
+  <h1>LECCIONES <span class="cursor"></span></h1>
+  <p class="subtitulo">
+    No hay un camino obligatorio: si querés saltar de división a trigonometría,
+    nadie te lo impide. ;-)
+  </p>
+
+  <!-- Listado de lecciones -->
+  <div id="listaLecciones" class="grid-lecciones"></div>
+
+  <!-- Contenido de la leccion abierta -->
+  <div id="leccionAbierta" class="caja oculto"></div>
+
+  <script src="js/util.js"></script>
+  <script>
+    // ----------------------------------------------------------
+    // PAGINA DE LECCIONES
+    // 1. Pide la lista de lecciones al servidor y las muestra
+    //    como tarjetas.
+    // 2. Al hacer click en una, muestra el contenido (que viene
+    //    en HTML, por eso usamos innerHTML directamente).
+    // ----------------------------------------------------------
+    let LECCIONES = [];
+
+    async function init() {
+      await cargarNav();
+      const r = await pedir("/api/lecciones");
+      if (!r.ok || !r.lecciones.length) return;
+
+      LECCIONES = r.lecciones;
+
+      // Dibujamos las tarjetas, una por leccion
+      document.getElementById("listaLecciones").innerHTML = LECCIONES.map(function (l) {
+        return '<div class="tarjeta-leccion" onclick="abrirLeccion(\'' + l.id + '\')">' +
+          '<div class="tema">' + escapar(l.tema) + "</div>" +
+          '<div class="titulo">' + escapar(l.titulo) + "</div>" +
+          '<p class="chico">' + escapar(l.resumen) + "</p>" +
+          "</div>";
+      }).join("");
+    }
+
+    function abrirLeccion(id) {
+      const leccion = LECCIONES.find(function (l) { return l.id === id; });
+      if (!leccion) return;
+
+      // Ocultamos la grilla y mostramos el contenido.
+      // El contenido es HTML que viene del servidor, confiamos en
+      // el porque lo escribimos nosotros en src/lecciones.js
+      document.getElementById("listaLecciones").classList.add("oculto");
+      const cont = document.getElementById("leccionAbierta");
+      cont.classList.remove("oculto");
+      cont.innerHTML =
+        '<div class="barra-titulo"><span class="i-lecciones"></span>LECCIÓN: ' + escapar(leccion.titulo).toUpperCase() + "</div>" +
+        '<div class="leccion-contenido">' + leccion.contenido + "</div>" +
+        '<button onclick="volverALista()" style="margin-top:16px">[ ← VOLVER A LAS LECCIONES ]</button>';
+      window.scrollTo(0, 0);
+    }
+
+    function volverALista() {
+      document.getElementById("leccionAbierta").classList.add("oculto");
+      document.getElementById("leccionAbierta").innerHTML = "";
+      document.getElementById("listaLecciones").classList.remove("oculto");
+    }
+
+    init();
+  </script>
+</body>
+</html>
